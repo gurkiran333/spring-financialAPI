@@ -16,7 +16,7 @@ pipeline {
         stage('Checkout Code') {
             steps {
                 git branch: 'main',
-                url: 'https://github.com/your-username/your-repository.git'
+                url: 'git@github.com:gurkiran333/spring-financialAPI.git'
             }
         }
 
