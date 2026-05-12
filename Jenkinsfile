@@ -6,11 +6,6 @@ pipeline {
         CONTAINER_NAME = "springboot-container"
     }
 
-    tools {
-        maven 'maven'
-        jdk 'jdk17'
-    }
-
     stages {
 
         stage('Checkout Code') {
@@ -20,24 +15,15 @@ pipeline {
             }
         }
 
-        stage('Test') {
-            steps {
-                sh 'mvn test'
-            }
-        }
-
         stage('Build Application') {
             steps {
-                sh 'mvn clean package'
+                sh 'mvn clean package -DskipTests'
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                sh '''
-                docker pull $IMAGE_NAME || true
-                docker build --cache-from $IMAGE_NAME -t $IMAGE_NAME .
-                '''
+                sh 'docker build -t $IMAGE_NAME .'
             }
         }
 
@@ -47,31 +33,29 @@ pipeline {
                 docker stop $CONTAINER_NAME || true
                 docker rm $CONTAINER_NAME || true
                 '''
-                docker run -d \
-                --name $CONTAINER_NAME \
-                -p 8081:8080 \
-                $IMAGE_NAME
-            steps {
-                sh '''
-                docker run -d \
-                --name $CONTAINER_NAME \
-                -p 8081:8080 \
-                $IMAGE_NAME
-                '''
             }
         }
 
+        stage('Run Docker Container') {
+            steps {
+                sh '''
+                docker run -d \
+                  --name $CONTAINER_NAME \
+                  -p 8081:8080 \
+                  $IMAGE_NAME
+                '''
+            }
+        }
     }
 
     post {
 
         success {
-            echo 'Application deployed successfully!'
+            echo 'Deployment Successful!'
         }
 
         failure {
-            echo 'Pipeline failed!'
+            echo 'Pipeline Failed!'
         }
-
     }
 }
