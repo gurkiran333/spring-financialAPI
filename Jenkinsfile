@@ -7,8 +7,8 @@ pipeline {
     }
 
     tools {
-        maven 'Maven'
-        jdk 'JDK17'
+        maven 'maven'
+        jdk 'jdk17'
     }
 
     stages {
@@ -20,15 +20,24 @@ pipeline {
             }
         }
 
+        stage('Test') {
+            steps {
+                sh 'mvn test'
+            }
+        }
+
         stage('Build Application') {
             steps {
-                sh 'mvn clean package -DskipTests'
+                sh 'mvn clean package'
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                sh 'docker build -t $IMAGE_NAME .'
+                sh '''
+                docker pull $IMAGE_NAME || true
+                docker build --cache-from $IMAGE_NAME -t $IMAGE_NAME .
+                '''
             }
         }
 
@@ -38,10 +47,10 @@ pipeline {
                 docker stop $CONTAINER_NAME || true
                 docker rm $CONTAINER_NAME || true
                 '''
-            }
-        }
-
-        stage('Run Docker Container') {
+                docker run -d \
+                --name $CONTAINER_NAME \
+                -p 8081:8080 \
+                $IMAGE_NAME
             steps {
                 sh '''
                 docker run -d \
